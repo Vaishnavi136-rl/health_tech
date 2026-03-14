@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCare AI - Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .status {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .patient-list {
+            margin-top: 20px;
+        }
+        .patient-card {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .emergency { border-left-color: #dc3545; }
+        .urgent { border-left-color: #fd7e14; }
+        .routine { border-left-color: #28a745; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 SmartCare AI - Connection Test</h1>
+        
+        <div id="backendStatus" class="status">Testing backend connection...</div>
+        
+        <div id="frontendStatus" class="status">Checking frontend...</div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <button onclick="testConnection()">🔄 Test Connection Again</button>
+            <button onclick="loadPatients()">📋 Load Patients</button>
+            <button onclick="window.location.href='http://localhost:5173'">🎨 Go to Full UI</button>
+        </div>
+        
+        <div id="patients" class="patient-list"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000/api';
+        
+        async function testConnection() {
+            // Test backend
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                
+                document.getElementById('backendStatus').className = 'status success';
+                document.getElementById('backendStatus').innerHTML = `✅ Backend Connected: ${data.message}`;
+            } catch (error) {
+                document.getElementById('backendStatus').className = 'status error';
+                document.getElementById('backendStatus').innerHTML = `❌ Backend Error: ${error.message}`;
+            }
+            
+            // Test frontend
+            try {
+                const response = await fetch('http://localhost:5173');
+                if (response.ok) {
+                    document.getElementById('frontendStatus').className = 'status success';
+                    document.getElementById('frontendStatus').innerHTML = '✅ Frontend Server Running on http://localhost:5173';
+                } else {
+                    throw new Error('Frontend not responding');
+                }
+            } catch (error) {
+                document.getElementById('frontendStatus').className = 'status error';
+                document.getElementById('frontendStatus').innerHTML = `❌ Frontend Error: ${error.message}`;
+            }
+        }
+        
+        async function loadPatients() {
+            const patientsDiv = document.getElementById('patients');
+            patientsDiv.innerHTML = '<div class="loading">Loading patients...</div>';
+            
+            try {
+                const response = await fetch(`${API_BASE}/patients`);
+                const patients = await response.json();
+                
+                patientsDiv.innerHTML = `<h3>📊 Loaded ${patients.length} Patients:</h3>`;
+                
+                patients.forEach(patient => {
+                    const categoryClass = patient.category ? patient.category.toLowerCase() : '';
+                    const riskScore = patient.risk_score || 'N/A';
+                    const category = patient.category || 'Pending';
+                    
+                    patientsDiv.innerHTML += `
+                        <div class="patient-card ${categoryClass}">
+                            <strong>${patient.name}</strong> (Age: ${patient.age})<br>
+                            Risk Score: <strong style="color: ${riskScore >= 0.8 ? '#dc3545' : riskScore >= 0.5 ? '#fd7e14' : '#28a745'}">${riskScore}</strong><br>
+                            Category: <strong>${category}</strong><br>
+                            Action: ${patient.action_recommended || '-'}
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                patientsDiv.innerHTML = `<div class="status error">Error loading patients: ${error.message}</div>`;
+            }
+        }
+        
+        // Run tests on page load
+        window.onload = testConnection;
+    </script>
+</body>
+</html>
